@@ -36,23 +36,24 @@ const cy = cytoscape({
       selector: "node",
       style: {
         width: 14, height: 14, "background-color": C.soft, "border-width": 0,
-        label: "data(label)", "font-family": "Archivo, sans-serif", "font-size": 11, color: C.ink,
-        "text-valign": "bottom", "text-margin-y": 4, "text-background-color": C.film, "text-background-opacity": 0.75,
+        label: "data(label)", "font-family": "Archivo, sans-serif", "font-size": 16, color: C.ink,
+        "text-valign": "bottom", "text-margin-y": 4, "text-background-color": C.film, "text-background-opacity": 0.85,
         "text-background-padding": 1, "transition-property": "opacity, background-color, width, height", "transition-duration": reducedMotion ? 0 : 250,
       },
     },
     { selector: 'node[kind = "route"]', style: { shape: "round-rectangle", width: 22, height: 12, "background-color": C.route, color: C.route, "font-weight": 600 } },
     { selector: 'node[kind = "test"]', style: { shape: "round-triangle", "background-color": C.test, color: C.test } },
-    { selector: 'node[kind = "package"]', style: { shape: "diamond", "background-color": C.package, color: C.package } },
+    { selector: 'node[kind = "package"]', style: { shape: "diamond", "background-color": C.package, color: C.package, "text-wrap": "ellipsis", "text-max-width": 96 } },
+    { selector: 'node.hit[kind = "package"], node.epicenter[kind = "package"]', style: { "text-wrap": "none" } },
     { selector: 'node[kind = "type"], node[kind = "enum"]', style: { width: 10, height: 10, "background-opacity": 0.55 } },
     { selector: "edge", style: { width: 1, "line-color": C.rule, "curve-style": "bezier", "target-arrow-shape": "triangle", "target-arrow-color": C.rule, "arrow-scale": 0.6, opacity: 0.8 } },
     { selector: 'edge[type = "USES_PACKAGE"]', style: { "line-style": "dotted", opacity: 0.5 } },
-    { selector: ".dim", style: { opacity: 0.12, "text-opacity": 0 } },
-    { selector: "node.hit", style: { "background-color": C.hop, width: 16, height: 16 } },
-    { selector: 'node.hit[kind = "route"]', style: { "background-color": C.route, width: 26, height: 14 } },
+    { selector: ".dim", style: { opacity: 0.06, "text-opacity": 0, events: "no" } },
+    { selector: "node.hit", style: { "background-color": C.hop, width: 20, height: 20, "font-size": 17, "font-weight": 600 } },
+    { selector: 'node.hit[kind = "route"]', style: { "background-color": C.route, width: 34, height: 18, "font-size": 19, "font-weight": 700 } },
     { selector: 'node.hit[kind = "test"]', style: { "background-color": C.test } },
-    { selector: "node.epicenter", style: { "background-color": C.epicenter, width: 24, height: 24, color: C.epicenter, "font-weight": 700, "font-size": 13 } },
-    { selector: "edge.hit", style: { width: 2, "line-color": C.hop, "target-arrow-color": C.hop, opacity: 1 } },
+    { selector: "node.epicenter", style: { "background-color": C.epicenter, width: 30, height: 30, color: C.epicenter, "font-weight": 800, "font-size": 22, "border-width": 4, "border-color": C.film } },
+    { selector: "edge.hit", style: { width: 2.5, "line-color": C.hop, "target-arrow-color": C.hop, opacity: 1 } },
   ],
   layout: { name: "preset", positions: layeredPositions(elements) },
 });
@@ -242,7 +243,7 @@ function viewportFor(points, padding) {
   const [x1, x2, y1, y2] = [Math.min(...xs) - 40, Math.max(...xs) + 40, Math.min(...ys) - 30, Math.max(...ys) + 30];
   const w = cy.width();
   const h = cy.height();
-  const zoom = Math.max(0.25, Math.min(1.6, (w - padding * 2) / (x2 - x1), (h - padding * 2) / (y2 - y1)));
+  const zoom = Math.max(0.25, Math.min(1.15, (w - padding * 2) / (x2 - x1), (h - padding * 2) / (y2 - y1)));
   return { zoom, pan: { x: w / 2 - zoom * (x1 + x2) / 2, y: h / 2 - zoom * (y1 + y2) / 2 } };
 }
 
@@ -295,27 +296,39 @@ function drawRings() {
   if (!ringState) return;
   const zoom = cy.zoom();
   const pan = cy.pan();
-  ringCtx.font = "600 12px Archivo, sans-serif";
-  ringCtx.textAlign = "center";
-  for (let hop = 1; hop <= ringState.maxHop; hop++) {
+  ringCtx.font = "700 14px Archivo, sans-serif";
+  ringCtx.textAlign = "left";
+  ringCtx.textBaseline = "middle";
+  for (let hop = ringState.maxHop; hop >= 1; hop--) {
     const r = hop * RING * zoom;
-    const alpha = Math.max(0.18, 0.75 - hop * 0.12);
     ringCtx.beginPath();
     ringCtx.arc(pan.x, pan.y, r, 0, Math.PI * 2);
-    ringCtx.strokeStyle = hexAlpha(C.hop, alpha);
-    ringCtx.lineWidth = 1.25;
-    ringCtx.setLineDash(hop === 1 ? [] : [5, 5]);
+    ringCtx.fillStyle = hexAlpha(C.hop, 0.03 + (ringState.maxHop - hop) * 0.025);
+    ringCtx.fill();
+    ringCtx.strokeStyle = hexAlpha(C.hop, hop === 1 ? 0.8 : 0.5);
+    ringCtx.lineWidth = hop === 1 ? 1.5 : 1;
+    ringCtx.setLineDash(hop === 1 ? [] : [6, 6]);
     ringCtx.stroke();
-    ringCtx.fillStyle = hexAlpha(C.hop, Math.min(1, alpha + 0.2));
-    ringCtx.fillText(hop === 1 ? "1 hop" : `${hop} hops`, pan.x, pan.y - r - 6);
   }
-  const glow = ringCtx.createRadialGradient(pan.x, pan.y, 0, pan.x, pan.y, RING * zoom);
-  glow.addColorStop(0, hexAlpha(C.epicenter, 0.16));
+  const core = RING * zoom * 0.55;
+  const glow = ringCtx.createRadialGradient(pan.x, pan.y, 0, pan.x, pan.y, core);
+  glow.addColorStop(0, hexAlpha(C.epicenter, 0.28));
   glow.addColorStop(1, hexAlpha(C.epicenter, 0));
   ringCtx.fillStyle = glow;
   ringCtx.beginPath();
-  ringCtx.arc(pan.x, pan.y, RING * zoom, 0, Math.PI * 2);
+  ringCtx.arc(pan.x, pan.y, core, 0, Math.PI * 2);
   ringCtx.fill();
+  for (let hop = 1; hop <= ringState.maxHop; hop++) {
+    const r = hop * RING * zoom;
+    const label = hop === 1 ? "1 hop" : `${hop} hops`;
+    const x = pan.x - r * Math.cos(Math.PI / 4) + 6;
+    const y = pan.y + r * Math.sin(Math.PI / 4) + 2;
+    const w = ringCtx.measureText(label).width + 10;
+    ringCtx.fillStyle = C.film;
+    ringCtx.fillRect(x - 5, y - 10, w, 20);
+    ringCtx.fillStyle = C.hop;
+    ringCtx.fillText(label, x, y);
+  }
 }
 
 function reset() {
@@ -362,7 +375,10 @@ function renderPanel(target, result) {
   panel().innerHTML = `
     <p class="target">Changing ${esc(target.type)}</p>
     <p class="target-name">${esc(target.name)}</p>
-    <div class="risk ${risk.level}">${risk.level === "HIGH" ? "High" : risk.level === "MEDIUM" ? "Medium" : "Low"} risk</div>
+    <div class="verdict ${risk.level}">
+      <span class="level">${risk.level === "HIGH" ? "High" : risk.level === "MEDIUM" ? "Medium" : "Low"} risk</span>
+      <span class="says">${esc(verdict(result))}</span>
+    </div>
     <ul class="reasons">${risk.reasons.map((r) => `<li>${esc(r)}</li>`).join("") || "<li>Nothing depends on this.</li>"}</ul>
     ${target.type === "npm package" || target.type === "file" ? `
       <section><h3>Code that uses it <span>${result.seeds.length}</span></h3>
@@ -378,6 +394,14 @@ function renderPanel(target, result) {
     </section>
     ${target.others?.length ? `<p class="none" style="margin-top:16px">Also named this: ${target.others.map((o) => `<button class="item" data-t="${esc(o)}">${esc(o)}</button>`).join(", ")}</p>` : ""}`;
   bindItems();
+}
+
+function verdict(result) {
+  const n = result.routes.length;
+  const t = result.tests.length;
+  const screens = n === 0 ? "No screen changes." : n === 1 ? "1 screen changes." : `${n} screens change.`;
+  const tests = t === 0 ? "No test covers it." : t === 1 ? "1 test covers it." : `${t} tests cover it.`;
+  return `${screens} ${tests}`;
 }
 
 function bindItems() {
