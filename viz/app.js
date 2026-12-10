@@ -26,36 +26,69 @@ document.getElementById("engine").innerHTML =
   `Relate WebAssembly in this tab: <strong>${graph.nodes.length}</strong> nodes, <strong>${graph.rels.length}</strong> relationships, loaded in <strong>${loadMs} ms</strong>`;
 
 const elements = buildElements();
+let Z = 1;
+const px = (v) => () => v / Z;
 const cy = cytoscape({
   container: document.getElementById("cy"),
   elements,
   minZoom: 0.2,
-  maxZoom: 3,
+  maxZoom: 4,
   style: [
     {
       selector: "node",
       style: {
-        width: 14, height: 14, "background-color": C.soft, "border-width": 0,
-        label: "data(label)", "font-family": "Archivo, sans-serif", "font-size": 16, color: C.ink,
-        "text-valign": "bottom", "text-margin-y": 4, "text-background-color": C.film, "text-background-opacity": 0.85,
-        "text-background-padding": 1, "transition-property": "opacity, background-color, width, height", "transition-duration": reducedMotion ? 0 : 250,
+        width: px(12), height: px(12), "background-color": C.soft, "border-width": 0,
+        label: "data(label)", "font-family": "Archivo, sans-serif", "font-size": px(13), color: C.ink,
+        "text-valign": "bottom", "text-margin-y": px(5), "text-background-color": C.film, "text-background-opacity": 0.85,
+        "text-background-padding": px(2), "text-background-shape": "round-rectangle",
+        "underlay-shape": "ellipse", "underlay-opacity": 0, "underlay-padding": px(7), "underlay-color": C.ink,
+        "transition-property": "opacity, background-color", "transition-duration": reducedMotion ? 0 : 250,
       },
     },
-    { selector: 'node[kind = "route"]', style: { shape: "round-rectangle", width: 22, height: 12, "background-color": C.route, color: C.route, "font-weight": 600 } },
-    { selector: 'node[kind = "test"]', style: { shape: "round-triangle", "background-color": C.test, color: C.test } },
-    { selector: 'node[kind = "package"]', style: { shape: "diamond", "background-color": C.package, color: C.package, "text-wrap": "ellipsis", "text-max-width": 96 } },
+    { selector: 'node[kind = "route"]', style: { shape: "round-rectangle", width: px(22), height: px(11), "background-color": C.route, color: C.route, "font-weight": 600, "underlay-shape": "round-rectangle" } },
+    { selector: 'node[kind = "test"]', style: { shape: "round-triangle", width: px(14), height: px(14), "background-color": C.test, color: C.test } },
+    { selector: 'node[kind = "package"]', style: { shape: "diamond", width: px(14), height: px(14), "background-color": C.package, color: C.package, "text-wrap": "ellipsis", "text-max-width": px(96) } },
     { selector: 'node.hit[kind = "package"], node.epicenter[kind = "package"]', style: { "text-wrap": "none" } },
-    { selector: 'node[kind = "type"], node[kind = "enum"]', style: { width: 10, height: 10, "background-opacity": 0.55 } },
-    { selector: "edge", style: { width: 1, "line-color": C.rule, "curve-style": "bezier", "target-arrow-shape": "triangle", "target-arrow-color": C.rule, "arrow-scale": 0.6, opacity: 0.8 } },
+    { selector: 'node[kind = "type"], node[kind = "enum"]', style: { width: px(9), height: px(9), "background-opacity": 0.55 } },
+    {
+      selector: "edge",
+      style: {
+        width: px(1), "line-color": C.rule, "curve-style": "bezier", "target-arrow-shape": "triangle", "target-arrow-color": C.rule,
+        "arrow-scale": 0.9, "target-distance-from-node": px(3), opacity: 0.8,
+        "font-family": "Archivo, sans-serif", "font-size": px(11), color: C.soft, "text-rotation": "autorotate",
+        "text-background-color": C.film, "text-background-opacity": 1, "text-background-padding": px(2), "text-background-shape": "round-rectangle",
+      },
+    },
     { selector: 'edge[type = "USES_PACKAGE"]', style: { "line-style": "dotted", opacity: 0.5 } },
     { selector: ".dim", style: { opacity: 0.06, "text-opacity": 0, events: "no" } },
-    { selector: "node.hit", style: { "background-color": C.hop, width: 20, height: 20, "font-size": 17, "font-weight": 600 } },
-    { selector: 'node.hit[kind = "route"]', style: { "background-color": C.route, width: 34, height: 18, "font-size": 19, "font-weight": 700 } },
+    { selector: "node.hit", style: { "background-color": C.hop, width: px(16), height: px(16), "font-size": px(15), "font-weight": 600 } },
+    { selector: 'node.hit[kind = "route"]', style: { "background-color": C.route, width: px(28), height: px(14), "font-size": px(16), "font-weight": 700 } },
     { selector: 'node.hit[kind = "test"]', style: { "background-color": C.test } },
-    { selector: "node.epicenter", style: { "background-color": C.epicenter, width: 30, height: 30, color: C.epicenter, "font-weight": 800, "font-size": 22, "border-width": 4, "border-color": C.film } },
-    { selector: "edge.hit", style: { width: 2.5, "line-color": C.hop, "target-arrow-color": C.hop, opacity: 1 } },
+    {
+      selector: "node.epicenter",
+      style: {
+        "background-color": C.epicenter, width: px(24), height: px(24), "border-width": px(3), "border-color": C.film,
+        "underlay-color": C.epicenter, "underlay-opacity": 0.22, "underlay-padding": px(9),
+        color: "#ffffff", "font-weight": 800, "font-size": px(16), "text-margin-y": px(9),
+        "text-background-color": C.epicenter, "text-background-opacity": 1, "text-background-padding": px(5),
+      },
+    },
+    { selector: "edge.hit", style: { width: px(2), "line-color": C.hop, "target-arrow-color": C.hop, "arrow-scale": 1.1, opacity: 1, label: "data(verb)" } },
+    { selector: "edge.hit.faded", style: { opacity: 0.25, "text-opacity": 0 } },
+    { selector: "node.hit.faded", style: { opacity: 0.35 } },
+    { selector: "edge.trace", style: { width: px(3.5), "line-color": C.ink, "target-arrow-color": C.ink, color: C.ink, "font-weight": 700, "z-index": 10 } },
+    { selector: "node.hover", style: { "underlay-opacity": 0.14, "z-index": 11 } },
   ],
   layout: { name: "preset", positions: layeredPositions(elements) },
+});
+let zoomFrame = 0;
+cy.on("zoom", () => {
+  if (zoomFrame) return;
+  zoomFrame = requestAnimationFrame(() => {
+    zoomFrame = 0;
+    Z = cy.zoom();
+    cy.style().update();
+  });
 });
 cy.fit(undefined, 40);
 
@@ -65,7 +98,30 @@ let ringState = null;
 cy.on("viewport resize", drawRings);
 addEventListener("resize", drawRings);
 
+let trail = [];
+let chains = new Map();
 cy.on("tap", "node", (e) => select(e.target.data("target")));
+cy.on("mouseover", "node", (e) => {
+  const node = e.target;
+  node.addClass("hover");
+  cy.container().style.cursor = "pointer";
+  const chain = chains.get(node.id());
+  if (!chain) return;
+  cy.batch(() => {
+    cy.elements(".hit").addClass("faded");
+    for (let i = 0; i < chain.length; i++) {
+      cy.getElementById(chain[i]).removeClass("faded");
+      if (i < chain.length - 1) {
+        cy.edges(`[source = "${cssEsc(chain[i])}"][target = "${cssEsc(chain[i + 1])}"]`).filter(".hit").removeClass("faded").addClass("trace");
+      }
+    }
+  });
+});
+cy.on("mouseout", "node", (e) => {
+  e.target.removeClass("hover");
+  cy.container().style.cursor = "";
+  cy.elements().removeClass("faded trace");
+});
 const searchInput = document.getElementById("q");
 const submitSearch = () => {
   const value = searchInput.value.trim();
@@ -85,7 +141,7 @@ searchInput.addEventListener("input", (e) => {
   if (e.inputType === "insertReplacementText" || e.inputType === undefined) submitSearch();
 });
 addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && document.activeElement?.tagName !== "TEXTAREA") reset();
+  if (e.key === "Escape" && document.activeElement?.tagName !== "TEXTAREA") back();
 });
 fillDatalist();
 setupConsole();
@@ -124,7 +180,7 @@ function buildElements() {
     if (!["RENDERS", "CALLS", "REFERENCES", "USES_PACKAGE"].includes(r.type)) continue;
     const source = byEid.get(r.from);
     const target = byEid.get(r.to);
-    if (source && target) out.push({ group: "edges", data: { id: `${source}>${target}>${r.type}`, source, target, type: r.type } });
+    if (source && target) out.push({ group: "edges", data: { id: `${source}>${target}>${r.type}`, source, target, type: r.type, verb: r.type === "USES_PACKAGE" ? "imports" : r.type.toLowerCase() } });
   }
   return out;
 }
@@ -178,12 +234,41 @@ function impact(seeds) {
   return { seeds: seedRows, hits, routes, tests, symbols, risk: riskOf({ routes, tests, symbols, seeds: seedsOut }) };
 }
 
-function select(text, { instant = false } = {}) {
+function back() {
+  if (trail.length > 1) {
+    trail.pop();
+    select(trail.at(-1).text, { record: false });
+  } else reset();
+}
+
+function renderTrail() {
+  const nav = document.getElementById("crumbs");
+  const items = [`<li><button type="button" data-i="-1">Overview</button></li>`]
+    .concat(trail.map((c, i) => i === trail.length - 1
+      ? `<li><span aria-current="page" class="${c.kind}">${esc(c.label)}</span></li>`
+      : `<li><button type="button" data-i="${i}" class="${c.kind}">${esc(c.label)}</button></li>`));
+  nav.innerHTML = `<ol>${items.join("")}</ol>${trail.length ? `<button type="button" class="back" title="Back (Esc)">Back</button>` : ""}`;
+  nav.hidden = trail.length === 0;
+  nav.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => {
+    const i = Number(b.dataset.i);
+    if (i < 0) return reset();
+    trail = trail.slice(0, i + 1);
+    select(trail[i].text, { record: false });
+  }));
+  nav.querySelector(".back")?.addEventListener("click", back);
+}
+
+function select(text, { instant = false, record = true } = {}) {
   const still = reducedMotion || instant;
   cy.stop(true, false);
   cy.nodes().stop(true, false);
   const target = resolve(text);
   if (!target) return renderMissing(text);
+  if (record && trail.at(-1)?.text !== text) {
+    const kind = target.type === "route" ? "route" : target.type === "npm package" ? "package" : "symbol";
+    trail.push({ text, label: target.name.split("#").pop(), kind });
+  }
+  renderTrail();
   document.getElementById("q").value = text;
   const params = new URLSearchParams(location.search);
   params.set("target", text);
@@ -196,6 +281,7 @@ function select(text, { instant = false } = {}) {
   if (offset) for (const s of target.seeds) hopOf.set(s, 1);
   for (const h of result.hits) if (!hopOf.has(h.id)) hopOf.set(h.id, h.hops + offset);
 
+  chains = new Map(result.hits.map((h) => [h.id, h.idChain]));
   const hitEdges = new Set();
   for (const h of result.hits) {
     for (let i = 0; i < h.idChain.length - 1; i++) {
@@ -333,6 +419,9 @@ function drawRings() {
 
 function reset() {
   ringState = null;
+  trail = [];
+  chains = new Map();
+  renderTrail();
   cy.elements().removeClass("hit epicenter dim");
   cy.layout({ name: "preset", positions: layeredPositions(elements), animate: !reducedMotion, animationDuration: 450, fit: true, padding: 40 }).run();
   drawRings();
@@ -372,6 +461,7 @@ function renderPanel(target, result) {
     byHop.get(s.hops).push(s);
   }
   const risk = result.risk;
+  panel().scrollTop = 0;
   panel().innerHTML = `
     <p class="target">Changing ${esc(target.type)}</p>
     <p class="target-name">${esc(target.name)}</p>
@@ -465,6 +555,10 @@ function panel() {
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+}
+
+function cssEsc(s) {
+  return String(s).replace(/["\\]/g, "\\$&");
 }
 
 function hexAlpha(hex, a) {

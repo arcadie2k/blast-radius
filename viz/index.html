@@ -71,6 +71,27 @@
   #map { grid-area: map; position: relative; min-height: 420px; overflow: hidden; }
   #rings, #cy { position: absolute; inset: 0; }
   #rings { pointer-events: none; }
+  #crumbs {
+    position: absolute; top: 14px; left: 16px; right: 16px; z-index: 2;
+    display: flex; align-items: center; gap: 10px; pointer-events: none;
+  }
+  #crumbs ol {
+    display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 5px 6px; list-style: none;
+    background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--rule); border-radius: 8px;
+    pointer-events: auto; font-size: 14px;
+  }
+  #crumbs li { display: flex; align-items: center; }
+  #crumbs li + li::before { content: "/"; color: var(--rule); margin: 0 2px; font-weight: 600; }
+  #crumbs button, #crumbs span { border: 0; background: none; padding: 3px 7px; border-radius: 5px; }
+  #crumbs button { cursor: pointer; color: var(--ink-soft); }
+  #crumbs button:hover { background: var(--film-deep); color: var(--ink); }
+  #crumbs span { font-weight: 700; color: #fff; background: var(--epicenter); }
+  #crumbs button.route { color: var(--route); }
+  #crumbs .back {
+    pointer-events: auto; cursor: pointer; font-size: 14px; padding: 7px 12px;
+    border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink);
+  }
+  #crumbs .back:hover { border-color: var(--ink); }
   .legend {
     position: absolute;
     left: 16px;
@@ -198,6 +219,7 @@
   </header>
 
   <main id="map" aria-label="Dependency graph">
+    <nav id="crumbs" aria-label="Path you explored" hidden></nav>
     <canvas id="rings"></canvas>
     <div id="cy"></div>
     <div class="legend" aria-hidden="true">
