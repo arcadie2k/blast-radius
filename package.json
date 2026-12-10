@@ -1,0 +1,43 @@
+{
+  "name": "blast-radius-relate",
+  "version": "1.0.0",
+  "description": "Know what a code change breaks before you ship it: a Relate graph of your React / React Native / Next.js repo for coding agents and humans.",
+  "main": "src/queries.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "index:example": "node bin/blast.js index examples/shop-app --db store/shop-app.rl",
+    "demo": "node bin/blast.js impact formatPrice --db store/shop-app.rl",
+    "viz": "node bin/blast.js viz --db store/shop-app.rl",
+    "mcp": "node bin/blast.js mcp --repo examples/shop-app --db store/shop-app.rl"
+  },
+  "keywords": [
+    "relate",
+    "relate-neo4j-hackathon",
+    "neo4j",
+    "graph",
+    "cypher",
+    "code-graph",
+    "impact-analysis",
+    "react-native",
+    "expo",
+    "nextjs",
+    "mcp",
+    "coding-agents"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@relate/relate": "^1.6.0",
+    "@relate/relate-wasm": "^1.6.0",
+    "cytoscape": "^3.35.1",
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "blast": "bin/blast.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,441 @@
+import init, { RelateDb } from "/vendor/relate/relate.js";
+import { loadGraphIntoRelate } from "/load-graph.js";
+import { impactQuery, riskOf } from "/cypher.js";
+
+const css = getComputedStyle(document.documentElement);
+const color = (name) => css.getPropertyValue(`--${name}`).trim();
+const C = {
+  ink: color("ink"), soft: color("ink-soft"), rule: color("rule"), film: color("film"),
+  epicenter: color("epicenter"), hop: color("hop"), route: color("route"), test: color("test"), package: color("package"),
+};
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const RANK = { route: 0, screen: 1, layout: 1, test: 1, component: 2, hook: 3, function: 4, const: 4, class: 4, module: 4, type: 5, enum: 5, package: 6 };
+const RING = 150;
+const DEPTH = 8;
+
+const started = performance.now();
+const [graph] = await Promise.all([fetch("/graph.json").then((r) => r.json()), init({ module_or_path: "/vendor/relate/relate_bg.wasm" })]);
+const db = new RelateDb();
+const run = loadGraphIntoRelate(db, graph);
+const loadMs = Math.round(performance.now() - started);
+const rows = (cypher, params) => run(cypher, params).rows;
+
+const repo = rows("MATCH (r:Repo) RETURN r.name AS name")[0]?.name ?? "repository";
+document.getElementById("repo").textContent = repo;
+document.getElementById("engine").innerHTML =
+  `Relate WebAssembly in this tab: <strong>${graph.nodes.length}</strong> nodes, <strong>${graph.rels.length}</strong> relationships, loaded in <strong>${loadMs} ms</strong>`;
+
+const elements = buildElements();
+const cy = cytoscape({
+  container: document.getElementById("cy"),
+  elements,
+  minZoom: 0.2,
+  maxZoom: 3,
+  style: [
+    {
+      selector: "node",
+      style: {
+        width: 14, height: 14, "background-color": C.soft, "border-width": 0,
+        label: "data(label)", "font-family": "Archivo, sans-serif", "font-size": 11, color: C.ink,
+        "text-valign": "bottom", "text-margin-y": 4, "text-background-color": C.film, "text-background-opacity": 0.75,
+        "text-background-padding": 1, "transition-property": "opacity, background-color, width, height", "transition-duration": reducedMotion ? 0 : 250,
+      },
+    },
+    { selector: 'node[kind = "route"]', style: { shape: "round-rectangle", width: 22, height: 12, "background-color": C.route, color: C.route, "font-weight": 600 } },
+    { selector: 'node[kind = "test"]', style: { shape: "round-triangle", "background-color": C.test, color: C.test } },
+    { selector: 'node[kind = "package"]', style: { shape: "diamond", "background-color": C.package, color: C.package } },
+    { selector: 'node[kind = "type"], node[kind = "enum"]', style: { width: 10, height: 10, "background-opacity": 0.55 } },
+    { selector: "edge", style: { width: 1, "line-color": C.rule, "curve-style": "bezier", "target-arrow-shape": "triangle", "target-arrow-color": C.rule, "arrow-scale": 0.6, opacity: 0.8 } },
+    { selector: 'edge[type = "USES_PACKAGE"]', style: { "line-style": "dotted", opacity: 0.5 } },
+    { selector: ".dim", style: { opacity: 0.12, "text-opacity": 0 } },
+    { selector: "node.hit", style: { "background-color": C.hop, width: 16, height: 16 } },
+    { selector: 'node.hit[kind = "route"]', style: { "background-color": C.route, width: 26, height: 14 } },
+    { selector: 'node.hit[kind = "test"]', style: { "background-color": C.test } },
+    { selector: "node.epicenter", style: { "background-color": C.epicenter, width: 24, height: 24, color: C.epicenter, "font-weight": 700, "font-size": 13 } },
+    { selector: "edge.hit", style: { width: 2, "line-color": C.hop, "target-arrow-color": C.hop, opacity: 1 } },
+  ],
+  layout: { name: "preset", positions: layeredPositions(elements) },
+});
+cy.fit(undefined, 40);
+
+const rings = document.getElementById("rings");
+const ringCtx = rings.getContext("2d");
+let ringState = null;
+cy.on("viewport resize", drawRings);
+addEventListener("resize", drawRings);
+
+cy.on("tap", "node", (e) => select(e.target.data("target")));
+const searchInput = document.getElementById("q");
+const submitSearch = () => {
+  const value = searchInput.value.trim();
+  if (value) select(value);
+};
+document.getElementById("search").addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitSearch();
+});
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    submitSearch();
+  }
+});
+searchInput.addEventListener("input", (e) => {
+  if (e.inputType === "insertReplacementText" || e.inputType === undefined) submitSearch();
+});
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.activeElement?.tagName !== "TEXTAREA") reset();
+});
+fillDatalist();
+setupConsole();
+const initial = new URLSearchParams(location.search).get("target");
+if (initial) select(initial, { instant: true });
+else reset();
+document.getElementById("boot").remove();
+
+function buildElements() {
+  const byEid = new Map();
+  const out = [];
+  const usedPackages = new Set(graph.rels.filter((r) => r.type === "USES_PACKAGE").map((r) => r.to));
+  for (const n of graph.nodes) {
+    const [label] = n.labels;
+    let el = null;
+    if (label === "Symbol") {
+      const kind = n.props.kind;
+      el = { id: n.props.id, label: kind === "test" ? n.props.name.replace(/\.test\.[jt]sx?$/, " test") : n.props.name, kind, file: n.props.file, target: n.props.id };
+    } else if (label === "Route") {
+      el = { id: n.props.id, label: n.props.path, kind: "route", target: n.props.path };
+    } else if (label === "Package" && usedPackages.has(n.id)) {
+      el = { id: `pkg:${n.props.name}`, label: n.props.name, kind: "package", target: n.props.name };
+    }
+    if (el) {
+      byEid.set(n.id, el.id);
+      out.push({ group: "nodes", data: el });
+    }
+  }
+  for (const r of graph.rels) {
+    if (!["RENDERS", "CALLS", "REFERENCES", "USES_PACKAGE"].includes(r.type)) continue;
+    const source = byEid.get(r.from);
+    const target = byEid.get(r.to);
+    if (source && target) out.push({ group: "edges", data: { id: `${source}>${target}>${r.type}`, source, target, type: r.type } });
+  }
+  return out;
+}
+
+function layeredPositions(els) {
+  const ranks = new Map();
+  for (const el of els.filter((e) => e.group === "nodes")) {
+    const rank = RANK[el.data.kind] ?? 4;
+    if (!ranks.has(rank)) ranks.set(rank, []);
+    ranks.get(rank).push(el.data);
+  }
+  const positions = {};
+  for (const [rank, nodes] of ranks) {
+    nodes.sort((a, b) => (a.file ?? a.label).localeCompare(b.file ?? b.label) || a.label.localeCompare(b.label));
+    const gap = 96;
+    nodes.forEach((n, i) => {
+      positions[n.id] = { x: (i - (nodes.length - 1) / 2) * gap, y: rank * 110 + (i % 2) * 18 };
+    });
+  }
+  return positions;
+}
+
+function resolve(text) {
+  const pkg = rows("MATCH (p:Package {name: $t}) RETURN p.name AS name", { t: text });
+  if (pkg.length) {
+    const seeds = rows("MATCH (s:Symbol)-[:USES_PACKAGE]->(:Package {name: $n}) RETURN s.id AS id ORDER BY id", { n: text }).map((r) => r.id);
+    return { type: "npm package", name: text, nodeId: `pkg:${text}`, seeds };
+  }
+  const route = rows("MATCH (r:Route) WHERE r.path = $t OR r.id = $t RETURN r.id AS id, r.path AS path", { t: text });
+  if (route.length) return { type: "route", name: route[0].path, nodeId: route[0].id, seeds: [route[0].id] };
+  const file = rows("MATCH (f:File) WHERE f.path = $t OR f.path ENDS WITH $s RETURN f.path AS path ORDER BY size(f.path) LIMIT 1", { t: text, s: `/${text}` });
+  if (file.length) {
+    const seeds = rows("MATCH (:File {path: $p})-[:DEFINES]->(s:Symbol) WHERE NOT s:Test RETURN s.id AS id", { p: file[0].path }).map((r) => r.id);
+    return { type: "file", name: file[0].path, nodeId: null, seeds };
+  }
+  const sym = rows("MATCH (s:Symbol) WHERE s.id = $t OR s.name = $t RETURN s.id AS id, s.kind AS kind ORDER BY s.exported DESC, id", { t: text });
+  if (sym.length) return { type: sym[0].kind, name: sym[0].id, nodeId: sym[0].id, seeds: [sym[0].id], others: sym.slice(1).map((s) => s.id) };
+  return null;
+}
+
+function impact(seeds) {
+  const seedRows = rows(
+    "MATCH (s) WHERE (s:Symbol OR s:Route) AND s.id IN $ids RETURN s.id AS id, coalesce(s.name, s.path) AS name, s.kind AS kind, s.file AS file, s.line AS line, labels(s) AS labels",
+    { ids: seeds },
+  );
+  const hits = seeds.length ? rows(impactQuery(DEPTH), { ids: seeds }) : [];
+  const routes = hits.filter((h) => h.labels.includes("Route"));
+  const tests = hits.filter((h) => h.labels.includes("Test"));
+  const symbols = hits.filter((h) => !h.labels.includes("Route") && !h.labels.includes("Test"));
+  const seedsOut = seedRows.filter((s) => !s.labels.includes("Route"));
+  return { seeds: seedRows, hits, routes, tests, symbols, risk: riskOf({ routes, tests, symbols, seeds: seedsOut }) };
+}
+
+function select(text, { instant = false } = {}) {
+  const still = reducedMotion || instant;
+  cy.stop(true, false);
+  cy.nodes().stop(true, false);
+  const target = resolve(text);
+  if (!target) return renderMissing(text);
+  document.getElementById("q").value = text;
+  history.replaceState(null, "", `?target=${encodeURIComponent(text)}`);
+  const result = impact(target.seeds);
+  const offset = target.type === "npm package" ? 1 : 0;
+
+  const center = target.nodeId && cy.getElementById(target.nodeId).nonempty() ? [target.nodeId] : target.seeds;
+  const hopOf = new Map(center.map((id) => [id, 0]));
+  if (offset) for (const s of target.seeds) hopOf.set(s, 1);
+  for (const h of result.hits) if (!hopOf.has(h.id)) hopOf.set(h.id, h.hops + offset);
+
+  const hitEdges = new Set();
+  for (const h of result.hits) {
+    for (let i = 0; i < h.idChain.length - 1; i++) {
+      hitEdges.add(`${h.idChain[i]}>${h.idChain[i + 1]}>${h.via[i]}`);
+    }
+  }
+  if (offset) for (const s of target.seeds) hitEdges.add(`${s}>pkg:${target.name}>USES_PACKAGE`);
+
+  cy.batch(() => {
+    cy.elements().removeClass("hit epicenter dim");
+    cy.nodes().forEach((n) => {
+      const hop = hopOf.get(n.id());
+      if (hop === undefined) n.addClass("dim");
+      else if (hop === 0) n.addClass("epicenter");
+      else n.addClass("hit");
+    });
+    cy.edges().forEach((e) => (hitEdges.has(e.id()) ? e.addClass("hit") : e.addClass("dim")));
+  });
+
+  const positions = radialPositions(hopOf, result.hits, center);
+  const maxHop = Math.max(0, ...hopOf.values());
+  ringState = { maxHop };
+  const layout = cy.layout({
+    name: "preset",
+    positions: (n) => positions[n.id()],
+    animate: !still,
+    animationDuration: 550,
+    animationEasing: "ease-in-out-cubic",
+    fit: false,
+  });
+  layout.run();
+  const view = viewportFor([...hopOf.keys()].map((id) => positions[id]).filter(Boolean), 70);
+  if (still) {
+    cy.viewport(view);
+    drawRings();
+  } else {
+    cy.animate(view, { duration: 550, easing: "ease-in-out-cubic", complete: drawRings });
+  }
+  renderPanel(target, result);
+}
+
+function viewportFor(points, padding) {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const [x1, x2, y1, y2] = [Math.min(...xs) - 40, Math.max(...xs) + 40, Math.min(...ys) - 30, Math.max(...ys) + 30];
+  const w = cy.width();
+  const h = cy.height();
+  const zoom = Math.max(0.25, Math.min(1.6, (w - padding * 2) / (x2 - x1), (h - padding * 2) / (y2 - y1)));
+  return { zoom, pan: { x: w / 2 - zoom * (x1 + x2) / 2, y: h / 2 - zoom * (y1 + y2) / 2 } };
+}
+
+function radialPositions(hopOf, hits, center) {
+  const parentOf = new Map(hits.map((h) => [h.id, h.idChain[1]]));
+  const byHop = new Map();
+  for (const [id, hop] of hopOf) {
+    if (!byHop.has(hop)) byHop.set(hop, []);
+    byHop.get(hop).push(id);
+  }
+  const angle = new Map();
+  const positions = {};
+  const maxHop = Math.max(0, ...byHop.keys());
+  for (let hop = 0; hop <= maxHop; hop++) {
+    const ids = byHop.get(hop) ?? [];
+    if (hop === 0) {
+      ids.forEach((id, i) => {
+        const a = (i / Math.max(ids.length, 1)) * Math.PI * 2;
+        const r = ids.length > 1 ? 40 : 0;
+        angle.set(id, a);
+        positions[id] = { x: Math.cos(a) * r, y: Math.sin(a) * r };
+      });
+      continue;
+    }
+    ids.sort((a, b) => (angle.get(parentOf.get(a)) ?? 0) - (angle.get(parentOf.get(b)) ?? 0) || a.localeCompare(b));
+    ids.forEach((id, i) => {
+      const a = (i / ids.length) * Math.PI * 2 - Math.PI / 2 + hop * 0.35;
+      angle.set(id, a);
+      positions[id] = { x: Math.cos(a) * hop * RING, y: Math.sin(a) * hop * RING };
+    });
+  }
+  const rest = cy.nodes().filter((n) => !hopOf.has(n.id()));
+  const outer = (maxHop + 1.7) * RING;
+  rest.forEach((n, i) => {
+    const a = (i / rest.length) * Math.PI * 2;
+    positions[n.id()] = { x: Math.cos(a) * outer, y: Math.sin(a) * outer };
+  });
+  return positions;
+}
+
+function drawRings() {
+  const map = document.getElementById("map");
+  const dpr = devicePixelRatio || 1;
+  rings.width = map.clientWidth * dpr;
+  rings.height = map.clientHeight * dpr;
+  rings.style.width = `${map.clientWidth}px`;
+  rings.style.height = `${map.clientHeight}px`;
+  ringCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ringCtx.clearRect(0, 0, map.clientWidth, map.clientHeight);
+  if (!ringState) return;
+  const zoom = cy.zoom();
+  const pan = cy.pan();
+  ringCtx.font = "600 12px Archivo, sans-serif";
+  ringCtx.textAlign = "center";
+  for (let hop = 1; hop <= ringState.maxHop; hop++) {
+    const r = hop * RING * zoom;
+    const alpha = Math.max(0.18, 0.75 - hop * 0.12);
+    ringCtx.beginPath();
+    ringCtx.arc(pan.x, pan.y, r, 0, Math.PI * 2);
+    ringCtx.strokeStyle = hexAlpha(C.hop, alpha);
+    ringCtx.lineWidth = 1.25;
+    ringCtx.setLineDash(hop === 1 ? [] : [5, 5]);
+    ringCtx.stroke();
+    ringCtx.fillStyle = hexAlpha(C.hop, Math.min(1, alpha + 0.2));
+    ringCtx.fillText(hop === 1 ? "1 hop" : `${hop} hops`, pan.x, pan.y - r - 6);
+  }
+  const glow = ringCtx.createRadialGradient(pan.x, pan.y, 0, pan.x, pan.y, RING * zoom);
+  glow.addColorStop(0, hexAlpha(C.epicenter, 0.16));
+  glow.addColorStop(1, hexAlpha(C.epicenter, 0));
+  ringCtx.fillStyle = glow;
+  ringCtx.beginPath();
+  ringCtx.arc(pan.x, pan.y, RING * zoom, 0, Math.PI * 2);
+  ringCtx.fill();
+}
+
+function reset() {
+  ringState = null;
+  cy.elements().removeClass("hit epicenter dim");
+  cy.layout({ name: "preset", positions: layeredPositions(elements), animate: !reducedMotion, animationDuration: 450, fit: true, padding: 40 }).run();
+  drawRings();
+  document.getElementById("q").value = "";
+  history.replaceState(null, "", location.pathname);
+  const picks = [
+    ["formatPrice", "A price formatter used deep in the UI"],
+    ["useCart", "The hook behind the cart badge and checkout"],
+    ["react-native-reanimated", "What an npm upgrade would touch"],
+    ["lib/storage.ts", "A whole file"],
+  ];
+  panel().innerHTML = `
+    <div class="empty">
+      <h2>What are you about to change?</h2>
+      <p>Pick a symbol, file, npm package or route. Relate walks the dependency graph in this tab and shows every screen and test it reaches.</p>
+      <div class="picks">${picks.map(([t, d]) => `<button class="pick" data-t="${esc(t)}">${esc(t)}<small>${esc(d)}</small></button>`).join("")}</div>
+    </div>`;
+  panel().querySelectorAll(".pick").forEach((b) => b.addEventListener("click", () => select(b.dataset.t)));
+}
+
+function renderMissing(text) {
+  const close = rows("MATCH (s:Symbol) WHERE toLower(s.name) CONTAINS toLower($t) RETURN s.name AS name LIMIT 6", { t: text });
+  panel().innerHTML = `<p class="none warn">Nothing in the graph is called "${esc(text)}".</p>
+    ${close.length ? `<p class="none">Close matches:</p><ul class="items">${close.map((c) => `<li><button class="item" data-t="${esc(c.name)}">${esc(c.name)}</button></li>`).join("")}</ul>` : ""}`;
+  bindItems();
+}
+
+function renderPanel(target, result) {
+  const chain = (h) =>
+    h.chain
+      .map((name, i) => (i === 0 ? "" : `<b>${esc(name)}</b>`))
+      .filter(Boolean)
+      .join(" → ");
+  const byHop = new Map();
+  for (const s of result.symbols) {
+    if (!byHop.has(s.hops)) byHop.set(s.hops, []);
+    byHop.get(s.hops).push(s);
+  }
+  const risk = result.risk;
+  panel().innerHTML = `
+    <p class="target">Changing ${esc(target.type)}</p>
+    <p class="target-name">${esc(target.name)}</p>
+    <div class="risk ${risk.level}">${risk.level === "HIGH" ? "High" : risk.level === "MEDIUM" ? "Medium" : "Low"} risk</div>
+    <ul class="reasons">${risk.reasons.map((r) => `<li>${esc(r)}</li>`).join("") || "<li>Nothing depends on this.</li>"}</ul>
+    ${target.type === "npm package" || target.type === "file" ? `
+      <section><h3>Code that uses it <span>${result.seeds.length}</span></h3>
+      <ul class="items">${result.seeds.map((s) => `<li><button class="item" data-t="${esc(s.id)}">${esc(s.name)}</button> <span class="meta">${esc(s.kind)}, ${esc(s.file)}:${s.line}</span></li>`).join("")}</ul></section>` : ""}
+    <section><h3>Routes that change <span>${result.routes.length}</span></h3>
+      ${result.routes.length ? `<ul class="items">${result.routes.map((r) => `<li><button class="item route-name" data-t="${esc(r.name)}">${esc(r.name)}</button><span class="chain">${chain(r)}</span></li>`).join("")}</ul>` : `<p class="none">No screen reaches this code.</p>`}
+    </section>
+    <section><h3>Tests to run <span>${result.tests.length}</span></h3>
+      ${result.tests.length ? `<ul class="items">${result.tests.map((t) => `<li><span class="test-name">${esc(t.file)}</span><span class="chain">${chain(t)}</span></li>`).join("")}</ul>` : `<p class="none warn">No test reaches this code.</p>`}
+    </section>
+    <section><h3>Dependent code <span>${result.symbols.length}</span></h3>
+      ${result.symbols.length ? [...byHop].map(([hop, syms]) => `<p class="hop-label">${hop === 1 ? "1 hop" : `${hop} hops`}</p><ul class="items">${syms.map((s) => `<li><button class="item" data-t="${esc(s.id)}">${esc(s.name)}</button> <span class="meta">${esc(s.kind)}, ${esc(s.file)}:${s.line}</span></li>`).join("")}</ul>`).join("") : `<p class="none">Nothing else depends on it.</p>`}
+    </section>
+    ${target.others?.length ? `<p class="none" style="margin-top:16px">Also named this: ${target.others.map((o) => `<button class="item" data-t="${esc(o)}">${esc(o)}</button>`).join(", ")}</p>` : ""}`;
+  bindItems();
+}
+
+function bindItems() {
+  panel().querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => select(b.dataset.t)));
+}
+
+function fillDatalist() {
+  const names = new Set();
+  for (const r of rows("MATCH (s:Symbol) WHERE NOT s:Test RETURN s.name AS v")) names.add(r.v);
+  for (const r of rows("MATCH (r:Route) RETURN r.path AS v")) names.add(r.v);
+  for (const r of rows("MATCH (p:Package)<-[:USES_PACKAGE]-() RETURN DISTINCT p.name AS v")) names.add(r.v);
+  for (const r of rows("MATCH (f:File) WHERE NOT f.isTest RETURN f.path AS v")) names.add(r.v);
+  document.getElementById("targets").innerHTML = [...names].sort().map((v) => `<option value="${esc(v)}">`).join("");
+}
+
+function setupConsole() {
+  const examples = [
+    ["Routes that pull in zustand", "MATCH (r:Route)-[:RENDERS|CALLS*1..8]->(:Symbol)-[:USES_PACKAGE]->(:Package {name: 'zustand'})\nRETURN DISTINCT r.path AS route"],
+    ["Code no test reaches", "MATCH (s:Symbol)\nWHERE s.kind IN ['component', 'hook', 'function']\n  AND NOT EXISTS { MATCH (:Test)-[:RENDERS|CALLS|REFERENCES*1..8]->(s) }\nRETURN s.kind AS kind, s.name AS name, s.file AS file\nORDER BY kind, name"],
+    ["npm packages per route", "MATCH (r:Route)-[:RENDERS|CALLS*1..8]->(:Symbol)-[:USES_PACKAGE]->(p:Package)\nRETURN r.path AS route, collect(DISTINCT p.name) AS packages\nORDER BY route"],
+    ["Most rendered components", "MATCH (c:Symbol {kind: 'component'})<-[r:RENDERS]-()\nRETURN c.name AS component, count(r) AS renderedBy\nORDER BY renderedBy DESC"],
+  ];
+  const area = document.getElementById("cypher");
+  area.value = examples[0][1];
+  const box = document.getElementById("examples");
+  for (const [label, q] of examples) {
+    const b = document.createElement("button");
+    b.className = "example";
+    b.type = "button";
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      area.value = q;
+      execute();
+    });
+    box.append(b);
+  }
+  document.getElementById("run").addEventListener("click", execute);
+  area.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) execute();
+  });
+}
+
+function execute() {
+  const out = document.getElementById("result");
+  const t = performance.now();
+  const res = JSON.parse(db.execute(document.getElementById("cypher").value, null));
+  if (res.error) {
+    out.innerHTML = `<p class="err">${esc(res.error)}</p>`;
+    return;
+  }
+  const ms = (performance.now() - t).toFixed(1);
+  const cell = (v) => (v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
+  out.innerHTML = `<p class="meta">${res.rows.length} row${res.rows.length === 1 ? "" : "s"} in ${ms} ms</p>
+    <table><thead><tr>${res.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
+    <tbody>${res.rows.map((r) => `<tr>${res.columns.map((c) => `<td>${esc(cell(r[c]))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+function panel() {
+  return document.getElementById("panel");
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+}
+
+function hexAlpha(hex, a) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}

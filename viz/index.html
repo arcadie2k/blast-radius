@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blast Radius</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --film: #e8edef;
+    --film-deep: #dde4e7;
+    --ink: #1b2830;
+    --ink-soft: #5b6b74;
+    --rule: #c3ced3;
+    --epicenter: #c2361f;
+    --hop: #d98e04;
+    --route: #2b4ac9;
+    --test: #0e7c66;
+    --package: #7a6a55;
+    --panel: #f6f8f9;
+    --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--font);
+    font-variation-settings: "wdth" 100;
+    color: var(--ink);
+    background: var(--film);
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "top top" "map panel" "console console";
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--route); outline-offset: 2px; }
+
+  header {
+    grid-area: top;
+    display: flex;
+    align-items: baseline;
+    gap: 24px;
+    padding: 14px 20px 12px;
+    border-bottom: 1px solid var(--rule);
+    flex-wrap: wrap;
+  }
+  h1 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    font-variation-settings: "wdth" 70;
+    letter-spacing: -0.01em;
+  }
+  .repo { color: var(--ink-soft); font-variation-settings: "wdth" 85; }
+  .engine { margin-left: auto; color: var(--ink-soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .engine strong { color: var(--ink); font-weight: 600; }
+
+  .search { display: flex; gap: 8px; align-items: center; flex: 0 1 380px; }
+  .search input {
+    flex: 1;
+    padding: 7px 10px;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--panel);
+  }
+
+  #map { grid-area: map; position: relative; min-height: 420px; overflow: hidden; }
+  #rings, #cy { position: absolute; inset: 0; }
+  #rings { pointer-events: none; }
+  .legend {
+    position: absolute;
+    left: 16px;
+    bottom: 12px;
+    display: flex;
+    gap: 14px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    flex-wrap: wrap;
+    background: color-mix(in srgb, var(--film) 85%, transparent);
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+
+  aside {
+    grid-area: panel;
+    background: var(--panel);
+    border-left: 1px solid var(--rule);
+    overflow-y: auto;
+    padding: 20px 22px 28px;
+  }
+  .empty p { color: var(--ink-soft); margin: 0 0 14px; max-width: 34ch; }
+  .empty h2 { font-size: 21px; margin: 0 0 8px; font-variation-settings: "wdth" 80; }
+  .picks { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .pick {
+    border: 1px solid var(--rule);
+    background: white;
+    border-radius: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .pick small { display: block; color: var(--ink-soft); font-size: 12.5px; }
+  .pick:hover { border-color: var(--ink); }
+
+  .target { font-size: 13px; color: var(--ink-soft); margin: 0 0 2px; }
+  .target-name { font-size: 22px; font-weight: 700; margin: 0; word-break: break-word; font-variation-settings: "wdth" 80; }
+  .risk {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 6px;
+    font-size: 30px;
+    font-weight: 800;
+    font-variation-settings: "wdth" 68;
+  }
+  .risk.HIGH { color: var(--epicenter); }
+  .risk.MEDIUM { color: var(--hop); }
+  .risk.LOW, .risk.NONE { color: var(--test); }
+  .reasons { margin: 0 0 18px; padding-left: 18px; color: var(--ink-soft); font-size: 14px; }
+  section h3 {
+    font-size: 15px;
+    margin: 20px 0 8px;
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 4px;
+  }
+  section h3 span { color: var(--ink-soft); font-weight: 400; font-variant-numeric: tabular-nums; }
+  ul.items { list-style: none; margin: 0; padding: 0; }
+  ul.items li { padding: 5px 0; }
+  .item {
+    background: none; border: 0; padding: 0; cursor: pointer; text-align: left; font-weight: 600;
+  }
+  .item:hover { text-decoration: underline; }
+  .route-name { color: var(--route); }
+  .test-name { color: var(--test); }
+  .chain { display: block; color: var(--ink-soft); font-size: 12.5px; font-variation-settings: "wdth" 85; }
+  .chain b { font-weight: 500; color: var(--ink); }
+  .meta { color: var(--ink-soft); font-size: 12.5px; font-weight: 400; }
+  .hop-label { font-size: 12.5px; color: var(--hop); margin: 10px 0 2px; font-weight: 600; }
+  .none { color: var(--ink-soft); font-size: 14px; margin: 0; }
+  .none.warn { color: var(--epicenter); }
+
+  #console { grid-area: console; border-top: 1px solid var(--rule); background: var(--film-deep); }
+  #console summary { padding: 9px 20px; cursor: pointer; font-weight: 600; }
+  #console summary span { color: var(--ink-soft); font-weight: 400; }
+  .console-body { display: grid; grid-template-columns: minmax(280px, 1fr) 1.4fr; gap: 16px; padding: 0 20px 16px; }
+  textarea {
+    width: 100%; height: 120px; resize: vertical;
+    border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; background: white;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px;
+  }
+  .console-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .run { background: var(--ink); color: white; border: 0; border-radius: 6px; padding: 7px 14px; cursor: pointer; font-weight: 600; }
+  .example { background: none; border: 1px solid var(--rule); border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+  .example:hover { border-color: var(--ink); }
+  #result { max-height: 200px; overflow: auto; font-size: 13px; }
+  #result table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  #result th, #result td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  #result .err { color: var(--epicenter); white-space: pre-wrap; }
+
+  #boot {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    background: var(--film); z-index: 10; font-size: 15px; color: var(--ink-soft);
+  }
+
+  @media (max-width: 860px) {
+    body { grid-template-columns: 1fr; grid-template-rows: auto 60vh auto auto; grid-template-areas: "top" "map" "panel" "console"; }
+    aside { border-left: 0; border-top: 1px solid var(--rule); }
+    .console-body { grid-template-columns: 1fr; }
+    .engine { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+  <div id="boot">Loading the graph into Relate (WebAssembly)…</div>
+  <header>
+    <h1>Blast Radius</h1>
+    <span class="repo" id="repo"></span>
+    <form class="search" id="search">
+      <input id="q" list="targets" placeholder="Symbol, file, package or route" aria-label="What are you changing?" autocomplete="off">
+      <datalist id="targets"></datalist>
+    </form>
+    <span class="engine" id="engine"></span>
+  </header>
+
+  <main id="map" aria-label="Dependency graph">
+    <canvas id="rings"></canvas>
+    <div id="cy"></div>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:var(--epicenter)"></i>What you change</span>
+      <span><i style="background:var(--hop)"></i>Depends on it</span>
+      <span><i style="background:var(--route)"></i>Route</span>
+      <span><i style="background:var(--test)"></i>Test</span>
+      <span><i style="background:var(--package)"></i>npm package</span>
+    </div>
+  </main>
+
+  <aside id="panel" aria-live="polite"></aside>
+
+  <details id="console">
+    <summary>Cypher console <span>runs in your browser on Relate WebAssembly</span></summary>
+    <div class="console-body">
+      <div>
+        <textarea id="cypher" spellcheck="false" aria-label="Cypher query"></textarea>
+        <div class="console-actions">
+          <button class="run" id="run" type="button">Run query</button>
+        </div>
+        <div class="console-actions" id="examples"></div>
+      </div>
+      <div id="result"></div>
+    </div>
+  </details>
+
+  <script src="/vendor/cytoscape.min.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
