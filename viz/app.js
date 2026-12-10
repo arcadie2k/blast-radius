@@ -61,7 +61,7 @@ const cy = cytoscape({
       selector: "edge",
       style: {
         width: px(1), "line-color": C.edge, "curve-style": "bezier", "target-arrow-shape": "triangle", "target-arrow-color": C.edge,
-        "arrow-scale": arrow(22, 1), "target-distance-from-node": px(3), opacity: 0.8, "overlay-opacity": 0, events: "no",
+        "arrow-scale": arrow(22, 1), "target-distance-from-node": px(3), opacity: 0.8, "overlay-opacity": 0, "overlay-padding": px(6),
         "font-family": "Chivo, sans-serif", "font-size": px(11), color: C.soft, "text-rotation": "autorotate",
         "text-background-color": C.film, "text-background-opacity": 1, "text-background-padding": px(2), "text-background-shape": "round-rectangle",
       },
@@ -84,6 +84,7 @@ const cy = cytoscape({
     { selector: "edge.hit.faded", style: { opacity: 0.25, "text-opacity": 0 } },
     { selector: "node.hit.faded", style: { opacity: 0.35 } },
     { selector: "edge.trace", style: { width: px(3.5), "arrow-scale": arrow(38, 3.5), "line-color": C.ink, "target-arrow-color": C.ink, color: C.ink, "font-weight": 600, "z-index": 10 } },
+    { selector: "edge.hover", style: { width: px(3), "line-color": C.ink, "target-arrow-color": C.ink, "arrow-scale": arrow(34, 3), opacity: 1, "z-index": 12 } },
     { selector: "node.hover", style: { "underlay-opacity": 0.14, "z-index": 11 } },
   ],
   layout: { name: "preset", positions: layeredPositions(elements) },
@@ -123,6 +124,31 @@ cy.on("mouseover", "node", (e) => {
       }
     }
   });
+});
+const tip = document.getElementById("tip");
+const nameOf = (n) => n.data("label");
+cy.on("mouseover", "edge", (e) => {
+  const edge = e.target;
+  edge.addClass("hover");
+  cy.container().style.cursor = "pointer";
+  tip.innerHTML = `<b>${esc(nameOf(edge.source()))}</b> ${esc(edge.data("verb"))} <b>${esc(nameOf(edge.target()))}</b><small>Click to open ${esc(nameOf(edge.target()))}</small>`;
+  tip.hidden = false;
+});
+cy.on("mousemove", "edge", (e) => {
+  const { x, y } = e.renderedPosition;
+  const map = document.getElementById("map");
+  const left = Math.min(x + 14, map.clientWidth - tip.offsetWidth - 8);
+  tip.style.transform = `translate(${left}px, ${y + 16}px)`;
+});
+cy.on("mouseout", "edge", (e) => {
+  e.target.removeClass("hover");
+  cy.container().style.cursor = "";
+  tip.hidden = true;
+});
+cy.on("tap", "edge", (e) => {
+  tip.hidden = true;
+  e.target.removeClass("hover");
+  select(e.target.target().data("target"));
 });
 cy.on("mouseout", "node", (e) => {
   e.target.removeClass("hover");

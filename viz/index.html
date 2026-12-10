@@ -94,6 +94,14 @@
     pointer-events: auto; font-size: 14px;
   }
   #crumbs[hidden] { display: none; }
+  #tip {
+    position: absolute; top: 0; left: 0; z-index: 3; pointer-events: none; max-width: 280px;
+    padding: 7px 10px; border-radius: var(--r); background: var(--ink); color: #fff;
+    font-size: 14px; line-height: 1.35; box-shadow: 0 4px 14px rgba(22, 26, 34, .18);
+  }
+  #tip[hidden] { display: none; }
+  #tip b { font-weight: 600; }
+  #tip small { display: block; color: #b8c0cc; font-size: 12.5px; margin-top: 2px; }
   #crumbs li { display: flex; align-items: center; }
   #crumbs li + li::before { content: "/"; color: var(--rule); margin: 0 2px; font-weight: 600; }
   #crumbs button, #crumbs span { border: 0; background: none; padding: 3px 7px; border-radius: var(--r); }
@@ -235,6 +243,7 @@
 
   <main id="map" aria-label="Dependency graph">
     <nav id="crumbs" aria-label="Path you explored" hidden></nav>
+    <div id="tip" role="tooltip" hidden></div>
     <canvas id="rings"></canvas>
     <div id="cy"></div>
     <div class="legend" aria-hidden="true">
