@@ -92,6 +92,12 @@ const initial = new URLSearchParams(location.search).get("target");
 if (initial) select(initial, { instant: true });
 else reset();
 document.getElementById("boot").remove();
+const sharedQuery = new URLSearchParams(location.search).get("cypher");
+if (sharedQuery) {
+  document.getElementById("console").open = true;
+  document.getElementById("cypher").value = sharedQuery;
+  execute();
+}
 
 function buildElements() {
   const byEid = new Map();
@@ -178,7 +184,9 @@ function select(text, { instant = false } = {}) {
   const target = resolve(text);
   if (!target) return renderMissing(text);
   document.getElementById("q").value = text;
-  history.replaceState(null, "", `?target=${encodeURIComponent(text)}`);
+  const params = new URLSearchParams(location.search);
+  params.set("target", text);
+  history.replaceState(null, "", `?${params}`);
   const result = impact(target.seeds);
   const offset = target.type === "npm package" ? 1 : 0;
 

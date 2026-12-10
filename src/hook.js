@@ -34,7 +34,7 @@ export async function runHook({ dbPath, repo }) {
       `[blast-radius] Your edit to ${rel} touched ${seeds.map((s) => s.split("#")[1]).join(", ")}. Risk ${result.risk.level}.`,
       result.routes.length ? `Routes affected: ${result.routes.map((r) => `${r.path} (${r.chain.join(" -> ")})`).join("; ")}` : null,
       result.tests.length ? `Run these tests: ${result.tests.map((t) => t.file).join(", ")}` : "No test covers this code: verify by hand.",
-      result.symbols.length ? `Dependents to re-check: ${result.symbols.slice(0, 15).map((s) => `${s.id} (${s.hops} hop)`).join(", ")}${result.symbols.length > 15 ? ` and ${result.symbols.length - 15} more` : ""}` : null,
+      result.symbols.length ? `Dependents to re-check: ${result.symbols.slice(0, 15).map((s) => `${s.id} (${s.hops} hop${s.hops > 1 ? "s" : ""})`).join(", ")}${result.symbols.length > 15 ? ` and ${result.symbols.length - 15} more` : ""}` : null,
     ].filter(Boolean);
 
     process.stdout.write(
