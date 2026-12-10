@@ -2,3 +2,4 @@ node_modules/
 .blast-radius/
 *.tmp-*
 .DS_Store
+.taste-skill/

@@ -6,7 +6,7 @@ const css = getComputedStyle(document.documentElement);
 const color = (name) => css.getPropertyValue(`--${name}`).trim();
 const C = {
   ink: color("ink"), soft: color("ink-soft"), rule: color("rule"), film: color("film"),
-  epicenter: color("epicenter"), hop: color("hop"), route: color("route"), test: color("test"), package: color("package"),
+  epicenter: color("epicenter"), accentInk: color("accent-ink"), edge: color("edge"), panel: color("panel"), hop: color("hop"), route: color("route"), test: color("test"), package: color("package"),
 };
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const RANK = { route: 0, screen: 1, layout: 1, test: 1, component: 2, hook: 3, function: 4, const: 4, class: 4, module: 4, type: 5, enum: 5, package: 6 };
@@ -27,7 +27,8 @@ document.getElementById("engine").innerHTML =
 
 const elements = buildElements();
 let Z = 1;
-const px = (v) => () => v / Z;
+const compact = matchMedia("(max-width: 700px)").matches ? 0.8 : 1;
+const px = (v) => () => (v * compact) / Z;
 const cy = cytoscape({
   container: document.getElementById("cy"),
   elements,
@@ -38,7 +39,7 @@ const cy = cytoscape({
       selector: "node",
       style: {
         width: px(12), height: px(12), "background-color": C.soft, "border-width": 0,
-        label: "data(label)", "font-family": "Archivo, sans-serif", "font-size": px(13), color: C.ink,
+        label: "data(label)", "font-family": "Chivo, sans-serif", "font-size": px(13), color: C.ink,
         "text-valign": "bottom", "text-margin-y": px(5), "text-background-color": C.film, "text-background-opacity": 0.85,
         "text-background-padding": px(2), "text-background-shape": "round-rectangle",
         "underlay-shape": "ellipse", "underlay-opacity": 0, "underlay-padding": px(7), "underlay-color": C.ink,
@@ -53,9 +54,9 @@ const cy = cytoscape({
     {
       selector: "edge",
       style: {
-        width: px(1), "line-color": C.rule, "curve-style": "bezier", "target-arrow-shape": "triangle", "target-arrow-color": C.rule,
+        width: px(1), "line-color": C.edge, "curve-style": "bezier", "target-arrow-shape": "triangle", "target-arrow-color": C.edge,
         "arrow-scale": 0.9, "target-distance-from-node": px(3), opacity: 0.8,
-        "font-family": "Archivo, sans-serif", "font-size": px(11), color: C.soft, "text-rotation": "autorotate",
+        "font-family": "Chivo, sans-serif", "font-size": px(11), color: C.soft, "text-rotation": "autorotate",
         "text-background-color": C.film, "text-background-opacity": 1, "text-background-padding": px(2), "text-background-shape": "round-rectangle",
       },
     },
@@ -69,14 +70,14 @@ const cy = cytoscape({
       style: {
         "background-color": C.epicenter, width: px(24), height: px(24), "border-width": px(3), "border-color": C.film,
         "underlay-color": C.epicenter, "underlay-opacity": 0.22, "underlay-padding": px(9),
-        color: "#ffffff", "font-weight": 800, "font-size": px(16), "text-margin-y": px(9),
+        color: C.accentInk, "font-weight": 600, "font-size": px(16), "text-margin-y": px(9),
         "text-background-color": C.epicenter, "text-background-opacity": 1, "text-background-padding": px(5),
       },
     },
-    { selector: "edge.hit", style: { width: px(2), "line-color": C.hop, "target-arrow-color": C.hop, "arrow-scale": 1.1, opacity: 1, label: "data(verb)" } },
+    { selector: "edge.hit", style: { width: px(2), "line-color": C.hop, "target-arrow-color": C.hop, "arrow-scale": 1.1, opacity: 1, label: "data(verb)", "text-opacity": () => (Z < 0.55 ? 0 : 1) } },
     { selector: "edge.hit.faded", style: { opacity: 0.25, "text-opacity": 0 } },
     { selector: "node.hit.faded", style: { opacity: 0.35 } },
-    { selector: "edge.trace", style: { width: px(3.5), "line-color": C.ink, "target-arrow-color": C.ink, color: C.ink, "font-weight": 700, "z-index": 10 } },
+    { selector: "edge.trace", style: { width: px(3.5), "line-color": C.epicenter, "target-arrow-color": C.epicenter, color: C.epicenter, "font-weight": 600, "z-index": 10 } },
     { selector: "node.hover", style: { "underlay-opacity": 0.14, "z-index": 11 } },
   ],
   layout: { name: "preset", positions: layeredPositions(elements) },
@@ -313,7 +314,7 @@ function select(text, { instant = false, record = true } = {}) {
     fit: false,
   });
   layout.run();
-  const view = viewportFor([...hopOf.keys()].map((id) => positions[id]).filter(Boolean), 70);
+  const view = viewportFor([...hopOf.keys()].map((id) => positions[id]).filter(Boolean), compact < 1 ? 16 : 70);
   if (still) {
     cy.viewport(view);
     drawRings();
@@ -382,7 +383,7 @@ function drawRings() {
   if (!ringState) return;
   const zoom = cy.zoom();
   const pan = cy.pan();
-  ringCtx.font = "700 14px Archivo, sans-serif";
+  ringCtx.font = "500 13px Chivo, sans-serif";
   ringCtx.textAlign = "left";
   ringCtx.textBaseline = "middle";
   for (let hop = ringState.maxHop; hop >= 1; hop--) {
