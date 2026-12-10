@@ -40,6 +40,10 @@ Know what a code change breaks before you make it: a Relate graph of your React 
 
 **What's next.** Incremental re-indexing on file change, a GitHub Action that comments the blast radius on pull requests, and Python support.
 
+### Demo video
+
+https://youtu.be/i9u6SyHcJrs
+
 ### Built with
 
 relate, cypher, typescript, node.js, webassembly, model-context-protocol, cytoscape.js

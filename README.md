@@ -2,6 +2,8 @@
 
 Know what a code change breaks before you make it. Blast Radius turns a React, React Native (Expo Router) or Next.js codebase into a Relate graph, so a coding agent or a developer can ask "if I change this, which screens change and which tests do I run?" and get an answer with the dependency chain behind it.
 
+**Demo video (1:18):** https://youtu.be/i9u6SyHcJrs
+
 ![Blast radius of formatPrice: four routes and two tests, each with the chain that connects it](docs/impact.png)
 
 ## Use case
