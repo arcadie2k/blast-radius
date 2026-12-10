@@ -29,11 +29,17 @@ const elements = buildElements();
 let Z = 1;
 const compact = matchMedia("(max-width: 700px)").matches ? 0.8 : 1;
 const px = (v) => () => (v * compact) / Z;
+const arrow = (size, lineWidth) => () => {
+  const w = (lineWidth * compact) / Z;
+  return ((size * compact) / Z) / Math.max(Math.pow(13.37 * w, 0.9), 29);
+};
 const cy = cytoscape({
   container: document.getElementById("cy"),
   elements,
   minZoom: 0.2,
   maxZoom: 4,
+  autounselectify: true,
+  boxSelectionEnabled: false,
   style: [
     {
       selector: "node",
@@ -42,7 +48,7 @@ const cy = cytoscape({
         label: "data(label)", "font-family": "Chivo, sans-serif", "font-size": px(13), color: C.ink,
         "text-valign": "bottom", "text-margin-y": px(5), "text-background-color": C.film, "text-background-opacity": 0.85,
         "text-background-padding": px(2), "text-background-shape": "round-rectangle",
-        "underlay-shape": "ellipse", "underlay-opacity": 0, "underlay-padding": px(7), "underlay-color": C.ink,
+        "overlay-opacity": 0, "underlay-shape": "ellipse", "underlay-opacity": 0, "underlay-padding": px(7), "underlay-color": C.ink,
         "transition-property": "opacity, background-color", "transition-duration": reducedMotion ? 0 : 250,
       },
     },
@@ -55,7 +61,7 @@ const cy = cytoscape({
       selector: "edge",
       style: {
         width: px(1), "line-color": C.edge, "curve-style": "bezier", "target-arrow-shape": "triangle", "target-arrow-color": C.edge,
-        "arrow-scale": 0.9, "target-distance-from-node": px(3), opacity: 0.8,
+        "arrow-scale": arrow(22, 1), "target-distance-from-node": px(3), opacity: 0.8, "overlay-opacity": 0, events: "no",
         "font-family": "Chivo, sans-serif", "font-size": px(11), color: C.soft, "text-rotation": "autorotate",
         "text-background-color": C.film, "text-background-opacity": 1, "text-background-padding": px(2), "text-background-shape": "round-rectangle",
       },
@@ -74,10 +80,10 @@ const cy = cytoscape({
         "text-background-color": C.epicenter, "text-background-opacity": 1, "text-background-padding": px(5),
       },
     },
-    { selector: "edge.hit", style: { width: px(2), "line-color": C.hop, "target-arrow-color": C.hop, "arrow-scale": 1.1, opacity: 1, label: "data(verb)", "text-opacity": () => (Z < 0.55 ? 0 : 1) } },
+    { selector: "edge.hit", style: { width: px(2), "line-color": C.hop, "target-arrow-color": C.hop, "arrow-scale": arrow(32, 2), opacity: 1, label: "data(verb)", "text-opacity": () => (Z < 0.55 ? 0 : 1) } },
     { selector: "edge.hit.faded", style: { opacity: 0.25, "text-opacity": 0 } },
     { selector: "node.hit.faded", style: { opacity: 0.35 } },
-    { selector: "edge.trace", style: { width: px(3.5), "line-color": C.ink, "target-arrow-color": C.ink, color: C.ink, "font-weight": 600, "z-index": 10 } },
+    { selector: "edge.trace", style: { width: px(3.5), "arrow-scale": arrow(38, 3.5), "line-color": C.ink, "target-arrow-color": C.ink, color: C.ink, "font-weight": 600, "z-index": 10 } },
     { selector: "node.hover", style: { "underlay-opacity": 0.14, "z-index": 11 } },
   ],
   layout: { name: "preset", positions: layeredPositions(elements) },
