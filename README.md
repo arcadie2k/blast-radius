@@ -44,7 +44,7 @@ Relate features this project depends on:
 
 ## Setup and run
 
-Prerequisites: Node.js 20 or newer, and git (only for `diff`). macOS, Linux or Windows x64.
+Prerequisites: Node.js 20 or newer, and git (only for `diff`). Relate ships native builds for macOS, Linux and Windows x64. Developed and tested on macOS arm64.
 
 ```bash
 git clone https://github.com/<you>/blast-radius.git
@@ -147,7 +147,7 @@ RETURN s.kind AS kind, s.name AS name, s.file AS file
 node bin/blast.js query "MATCH (r:Route)-[:RENDERS|CALLS*1..8]->(:Symbol)-[:USES_PACKAGE]->(:Package {name: 'zustand'}) RETURN DISTINCT r.path AS route" --db store/shop-app.rl
 ```
 
-If you have the Relate CLI installed, you can inspect the store directly too: `relate -d store/shop-app.rl "MATCH (n) RETURN labels(n) AS l, count(*) AS c"`.
+Optional: with the [Relate CLI](https://relatedb.ai/docs/get-started/install/) installed, you can query the store directly: `relate -d store/shop-app.rl "MATCH (n) RETURN labels(n) AS l, count(*) AS c"`.
 
 ## Where the data lives
 
@@ -162,7 +162,7 @@ If you have the Relate CLI installed, you can inspect the store directly too: `r
 3. **Query** ([src/queries.js](src/queries.js), [src/cypher.js](src/cypher.js)). Impact is one reverse `shortestPath` traversal from the changed symbols; results split into routes, tests and dependents, with a risk level from route count and dependent count.
 4. **Surfaces.** CLI ([bin/blast.js](bin/blast.js)), MCP server ([src/mcp.js](src/mcp.js)), Claude Code hook ([src/hook.js](src/hook.js)) and the browser viewer ([viz/](viz/)) with Relate WASM.
 
-Performance on a real 138-file Next.js app: 730 symbols, 21 routes and 3,094 relationships indexed in about 3 seconds, and impact queries in single-digit milliseconds.
+Performance on a real 138-file Next.js app: 730 symbols, 21 routes and 3,094 relationships indexed in about 3 seconds, and impact queries in 15 to 25 ms (2 to 6 ms on the example app).
 
 ## Limitations
 

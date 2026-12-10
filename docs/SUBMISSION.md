@@ -36,7 +36,7 @@ Know what a code change breaks before you make it: a Relate graph of your React 
 - A Claude Code PostToolUse hook that tells the agent which routes and tests its last edit affected
 - A browser viewer where the change is the epicenter and dependents sit on hop rings
 
-**Tested on.** The bundled 23-file Expo app (14 automated tests), and a real 138-file Next.js app: 730 symbols, 21 routes, 3,094 relationships indexed in about 3 seconds, impact queries in milliseconds.
+**Tested on.** The bundled 23-file Expo app (14 automated tests), and a real 138-file Next.js app: 730 symbols, 21 routes, 3,094 relationships indexed in about 3 seconds, impact queries in about 20 ms.
 
 **What's next.** Incremental re-indexing on file change, a GitHub Action that comments the blast radius on pull requests, and Python support.
 

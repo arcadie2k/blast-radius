@@ -4,7 +4,7 @@
   "description": "Know what a code change breaks before you ship it: a Relate graph of your React / React Native / Next.js repo for coding agents and humans.",
   "main": "src/queries.js",
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "node --test test/blast.test.js",
     "index:example": "node bin/blast.js index examples/shop-app --db store/shop-app.rl",
     "demo": "node bin/blast.js impact formatPrice --db store/shop-app.rl",
     "viz": "node bin/blast.js viz --db store/shop-app.rl",
