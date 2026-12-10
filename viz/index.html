@@ -9,22 +9,23 @@
 <link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400..700&family=Chivo+Mono:wght@400..500&display=swap" rel="stylesheet">
 <style>
   :root {
-    color-scheme: dark;
-    --film: #0f1f10;
-    --film-deep: #0b170c;
-    --panel: #162a17;
-    --raise: #1e3620;
-    --ink: #ffffff;
-    --ink-soft: #9aa39a;
-    --rule: #2b432c;
-    --edge: #3c5a3e;
-    --epicenter: #c6f19d;
-    --accent-ink: #0f1f10;
-    --danger: #ff8a6b;
-    --hop: #f0a63a;
-    --route: #8ab4ff;
-    --test: #6fe0d0;
-    --package: #c2b08e;
+    color-scheme: light;
+    --film: #eef1f5;
+    --film-deep: #e3e8ef;
+    --panel: #ffffff;
+    --raise: #f5f7fa;
+    --ink: #161a22;
+    --ink-soft: #5b6472;
+    --rule: #d6dce5;
+    --edge: #b9c2ce;
+    --epicenter: #ff5a36;
+    --accent-ink: #ffffff;
+    --danger: #e0362c;
+    --hop: #f2a20c;
+    --hop-text: #b06f00;
+    --route: #2440e6;
+    --test: #0d9474;
+    --package: #8a7a63;
     --font: "Chivo", system-ui, sans-serif;
     --mono: "Chivo Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
     --r: 3px;
@@ -44,7 +45,7 @@
     line-height: 1.45;
   }
   button, input, textarea { font: inherit; color: inherit; }
-  :focus-visible { outline: 2px solid var(--epicenter); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--route); outline-offset: 2px; }
   button { transition: transform 160ms var(--ease), background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease); }
   button:hover { transform: translateY(-1px); }
   button:active { transform: translateY(0) scale(0.98); transition-duration: 60ms; }
@@ -140,7 +141,7 @@
   }
   .pick small { display: block; color: var(--ink-soft); font-size: 12.5px; }
   .pick:hover { border-color: var(--epicenter); background: var(--panel); }
-  .run:hover { background: #d8f7b9; }
+  .run:hover { background: #ec4421; }
 
   .target { font-size: 14px; color: var(--ink-soft); margin: 0 0 2px; }
   .target-name { font-size: 15px; font-weight: 500; font-family: var(--mono); margin: 0; word-break: break-word; }
@@ -151,7 +152,7 @@
     background: color-mix(in srgb, currentColor 8%, var(--panel));
   }
   .verdict.HIGH { color: var(--danger); }
-  .verdict.MEDIUM { color: var(--hop); }
+  .verdict.MEDIUM { color: var(--hop-text); }
   .verdict.LOW, .verdict.NONE { color: var(--test); }
   .verdict .level { display: block; font-size: 15px; font-weight: 700; margin-bottom: 4px; }
   .verdict .says {
@@ -185,7 +186,7 @@
   .chain { display: block; color: var(--ink-soft); font-size: 13.5px; }
   .chain b { font-weight: 500; color: var(--ink); }
   .meta { color: var(--ink-soft); font-size: 12.5px; font-family: var(--mono); font-weight: 400; }
-  .hop-label { font-size: 13.5px; color: var(--hop); margin: 10px 0 2px; font-weight: 600; }
+  .hop-label { font-size: 13.5px; color: var(--hop-text); margin: 10px 0 2px; font-weight: 600; }
   .none { color: var(--ink-soft); font-size: 14px; margin: 0; }
   .none.warn { color: var(--danger); }
 

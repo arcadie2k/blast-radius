@@ -6,7 +6,7 @@ const css = getComputedStyle(document.documentElement);
 const color = (name) => css.getPropertyValue(`--${name}`).trim();
 const C = {
   ink: color("ink"), soft: color("ink-soft"), rule: color("rule"), film: color("film"),
-  epicenter: color("epicenter"), accentInk: color("accent-ink"), edge: color("edge"), panel: color("panel"), hop: color("hop"), route: color("route"), test: color("test"), package: color("package"),
+  epicenter: color("epicenter"), hopText: color("hop-text"), accentInk: color("accent-ink"), edge: color("edge"), panel: color("panel"), hop: color("hop"), route: color("route"), test: color("test"), package: color("package"),
 };
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const RANK = { route: 0, screen: 1, layout: 1, test: 1, component: 2, hook: 3, function: 4, const: 4, class: 4, module: 4, type: 5, enum: 5, package: 6 };
@@ -77,7 +77,7 @@ const cy = cytoscape({
     { selector: "edge.hit", style: { width: px(2), "line-color": C.hop, "target-arrow-color": C.hop, "arrow-scale": 1.1, opacity: 1, label: "data(verb)", "text-opacity": () => (Z < 0.55 ? 0 : 1) } },
     { selector: "edge.hit.faded", style: { opacity: 0.25, "text-opacity": 0 } },
     { selector: "node.hit.faded", style: { opacity: 0.35 } },
-    { selector: "edge.trace", style: { width: px(3.5), "line-color": C.epicenter, "target-arrow-color": C.epicenter, color: C.epicenter, "font-weight": 600, "z-index": 10 } },
+    { selector: "edge.trace", style: { width: px(3.5), "line-color": C.ink, "target-arrow-color": C.ink, color: C.ink, "font-weight": 600, "z-index": 10 } },
     { selector: "node.hover", style: { "underlay-opacity": 0.14, "z-index": 11 } },
   ],
   layout: { name: "preset", positions: layeredPositions(elements) },
@@ -413,7 +413,7 @@ function drawRings() {
     const w = ringCtx.measureText(label).width + 10;
     ringCtx.fillStyle = C.film;
     ringCtx.fillRect(x - 5, y - 10, w, 20);
-    ringCtx.fillStyle = C.hop;
+    ringCtx.fillStyle = C.hopText;
     ringCtx.fillText(label, x, y);
   }
 }
