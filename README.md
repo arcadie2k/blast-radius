@@ -47,7 +47,7 @@ Relate features this project depends on:
 Prerequisites: Node.js 20 or newer, and git (only for `diff`). Relate ships native builds for macOS, Linux and Windows x64. Developed and tested on macOS arm64.
 
 ```bash
-git clone https://github.com/<you>/blast-radius.git
+git clone https://github.com/arcadie2k/blast-radius.git
 cd blast-radius
 npm install
 ```
