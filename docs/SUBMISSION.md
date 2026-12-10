@@ -43,3 +43,11 @@ Know what a code change breaks before you make it: a Relate graph of your React 
 ### Built with
 
 relate, cypher, typescript, node.js, webassembly, model-context-protocol, cytoscape.js
+
+### Relate capabilities, tools and AI use
+
+**Relate capabilities.** Embedded Relate through the Node binding (`@relate/relate`) for indexing and every CLI, MCP and hook query; a single-file `.rl` store committed to the repo; Relate WebAssembly (`@relate/relate-wasm`) running the same Cypher in the browser viewer; Cypher 25 features such as unbounded `shortestPath`, `EXISTS {}` subqueries, multi-label nodes and `classify` for read-only enforcement.
+
+**Third-party tools.** TypeScript compiler API (parsing and symbol resolution), Model Context Protocol SDK, zod, Cytoscape.js (graph rendering), Chivo fonts from Google Fonts.
+
+**AI use.** I built this project with Claude Code (Anthropic) as an AI pair programmer: it wrote most of the code, tests and documentation from my direction, and I reviewed, tested and steered the design. The project does not call any LLM or paid API at runtime, so judges need no API keys.
